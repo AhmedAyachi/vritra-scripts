@@ -38,7 +38,7 @@ module.exports=async function test(args,cmdops){
                 const cypressConfigFile=Path.resolve(cacheDirPath,cypressConfigFileName);
                 config.e2e.supportFile=createCypressSupportFile(cacheDirPath,config);
                 FileSystem.writeFileSync(cypressConfigFile,getCypressConfigFileContent(config));
-                const withGUI=args.some(arg=>arg==="--gui");
+                const withGUI=getArgValue("--gui",args);
                 return (()=>{
                     const cypressOptions={
                         headless:true,
@@ -53,13 +53,15 @@ module.exports=async function test(args,cmdops){
                 })().then(results=>{
                     if(config.stopOnFail&&!withGUI){
                         if(results?.totalFailed>0){
+                            process.exitCode=1;
                             Logger.log(`${Logger.brandColor("Failed:")} A test failed. Aborting remaining tests.`);
-                            throw null;
                         }
-                        else process.exit(0);
                     }
+                }).catch(()=>{
+                    process.exitCode=1;
                 }).finally(()=>{
                     Logger.log(`Note: Tests ran in a ${Logger.majorColor(env.name)} environment.`);
+                    process.exit();
                 });
             });
         } else throw new Error("no such test folder: "+folderPath);

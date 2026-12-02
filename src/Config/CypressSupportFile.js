@@ -1,10 +1,5 @@
 
 
-/* const envData=Cypress.env();
-for(const key in envData){
-    globalThis[key]=envData[key];
-}
-["id","name"].forEach(key=>{ delete globalThis[key] }); */
 const stopOnFail=Cypress.config("stopOnFail");
 if(stopOnFail){
     let isStopping=false;

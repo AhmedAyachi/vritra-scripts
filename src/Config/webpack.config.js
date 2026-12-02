@@ -71,6 +71,11 @@ module.exports=(options)=>{
             })),
         ],
         module:{
+            parser:{
+                javascript:{
+                    exportsPresence:(!isProdEnv)&&"warn",
+                },
+            },
             rules:[
                 {
                     test: /\.css$/i,
@@ -104,7 +109,7 @@ module.exports=(options)=>{
                         name:"Assets/[name]_[hash].[ext]",
                     },
                 },
-            ]
+            ],
         },
         optimization:{
             minimize:isProdEnv,
