@@ -2,7 +2,7 @@
 "use strict";
 
 const Webpack=require("webpack");
-const {logger,prepare}=require("./Subscripts");
+const {Logger,prepare}=require("./Subscripts");
 
 module.exports=(args)=>prepare([...args,"--env=dev"]).
 then(options=>new Promise((resolve,reject)=>{
@@ -11,7 +11,7 @@ then(options=>new Promise((resolve,reject)=>{
         filename:"[name].js",
     });
     const compiler=Webpack(webpackConfig);
-    logger.log(`Starting watch in ${env.name} mode ...`);
+    Logger.log(`Starting watch in ${env.name} mode ...`);
     let index=0;
     compiler.watch(webpackConfig.watchOptions,(error)=>{
         if(error) reject(error);
@@ -20,12 +20,12 @@ then(options=>new Promise((resolve,reject)=>{
                 const now=new Date(Date.now());
                 const hours=now.getHours(),minutes=now.getMinutes(),seconds=now.getSeconds();
                 const time=[hours,minutes,seconds].map(number=>number>9?number:("0"+number)).join(":");
-                logger.log(`${index}. www folder ${logger.bold(logger.sucessColor("successfully"))} updated at ${logger.accentColor(time)}.`);
+                Logger.log(`${index}. www folder ${Logger.bold(Logger.okColor("successfully"))} updated at ${Logger.minorColor(time)}.`);
             } 
             else{
-                logger.log([
-                    `${logger.mainColor("Vritra")} is now watching your ${logger.minorColor("src")} folder for changes.`,
-                    `The ${logger.minorColor("www")} folder content will get updated accordingly.`
+                Logger.log([
+                    `${Logger.brandColor("Vritra")} is now watching your ${Logger.majorColor("src")} folder for changes.`,
+                    `The ${Logger.majorColor("www")} folder content will get updated accordingly.`
                 ]);
                 resolve(options);
             }

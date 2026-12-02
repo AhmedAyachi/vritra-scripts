@@ -4,7 +4,7 @@ const Path=require("path");
 const FileSystem=require("fs");
 const cypress=require("cypress");
 const start=require("./start");
-const {logger,getArgValue,mergeObjects,prepare,isFreePort}=require("./Subscripts");
+const {Logger,getArgValue,mergeObjects,prepare,isFreePort}=require("./Subscripts");
 const processDir=process.cwd();
 const cypressConfigFileName="cypress.config.js";
 
@@ -22,9 +22,9 @@ module.exports=async function test(args,cmdops){
         if(FileSystem.existsSync(folderPath)){
             const cypressConfigFileExists=FileSystem.existsSync(`${processDir}/${cypressConfigFileName}`);
             if(cypressConfigFileExists){
-                logger.log([
-                    `A ${logger.minorColor(cypressConfigFileName)} file exists.`,
-                    `Please remove it or use the ${logger.sucessColor("cypress")} property of the ${logger.accentColor("vritra.config.js")} instead.`,
+                Logger.log([
+                    `A ${Logger.majorColor(cypressConfigFileName)} file exists.`,
+                    `Please remove it or use the ${Logger.okColor("cypress")} property of the ${Logger.minorColor("vritra.config.js")} instead.`,
                 ]);
                 throw null;
             }
@@ -53,13 +53,13 @@ module.exports=async function test(args,cmdops){
                 })().then(results=>{
                     if(config.stopOnFail&&!withGUI){
                         if(results?.totalFailed>0){
-                            logger.log(`${logger.mainColor("Failed:")} A test failed. Aborting remaining tests.`);
+                            Logger.log(`${Logger.brandColor("Failed:")} A test failed. Aborting remaining tests.`);
                             throw null;
                         }
                         else process.exit(0);
                     }
                 }).finally(()=>{
-                    logger.log(`Note: Tests ran in a ${logger.minorColor(env.name)} environment.`);
+                    Logger.log(`Note: Tests ran in a ${Logger.majorColor(env.name)} environment.`);
                 });
             });
         } else throw new Error("no such test folder: "+folderPath);

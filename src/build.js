@@ -2,7 +2,7 @@
 "use strict";
 
 const Webpack=require("webpack");
-const {logger,prepare}=require("./Subscripts");
+const {Logger,prepare}=require("./Subscripts");
 
 
 module.exports=(args,cmdops)=>prepare(args,{
@@ -19,12 +19,12 @@ module.exports=(args,cmdops)=>prepare(args,{
             if(error) reject(error);
             else{
                 if(log){
-                    logger.log([
+                    Logger.log([
                         `A${isProdEnv?"n optimized":""} ${env.name} build was created.`,
-                        `The ${logger.minorColor("www")} folder was ${logger.bold(logger.sucessColor("successfully"))} updated.`,
+                        `The ${Logger.majorColor("www")} folder was ${Logger.bold(Logger.okColor("successfully"))} updated.`,
                     ]);
                     if(!isProdEnv){
-                        logger.log(logger.getBuildNotice(env));
+                        Logger.log(Logger.getBuildNotice(env));
                     }
                 }
                 resolve(options);

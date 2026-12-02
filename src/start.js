@@ -5,7 +5,7 @@ const FileSystem=require("fs");
 const Webpack=require("webpack");
 const WebpackDevServer=require("webpack-dev-server");
 const build=require("./build");
-const {getArgValue,isFreePort,logger}=require("./Subscripts");
+const {getArgValue,isFreePort,Logger}=require("./Subscripts");
 const phonegap=require("connect-phonegap");
 const cordova=require("cordova-serve")();
 const processDir=process.cwd();
@@ -31,24 +31,24 @@ module.exports=(args,cmdops={})=>build(args,{
         return isFreePort(port).then(()=>{
             const {isDevEnv}=env;
             if(log){
-                logger.log(`Starting ${logger.bold(isDevEnv?"Webpack":"Phonegap")} server in ${env.name} mode ...`);
+                Logger.log(`Starting ${Logger.bold(isDevEnv?"Webpack":"Phonegap")} server in ${env.name} mode ...`);
             }
             return (isDevEnv?startWebPackServer:startPhonegapServer)(data,log);
         }).catch(error=>{
             if(log){
-                logger.error(error.message);
+                Logger.error(error.message);
                 if(error.portInUse){
-                    logger.log([
-                        `use the ${logger.minorColor("--port option")} to specify a different port.\n`,
+                    Logger.log([
+                        `use the ${Logger.majorColor("--port option")} to specify a different port.\n`,
                         `--port=<PORT_NUMBER>`,
                     ]);
                 }
             }
         });
     } else {
-        logger.log([
+        Logger.log([
             `Browser platform is required to run a ${env.name} server.`,
-            `Try running: ${logger.minorColor("cordova platform add browser")}`,
+            `Try running: ${Logger.majorColor("cordova platform add browser")}`,
         ]);
         return Promise.reject();
     }
@@ -60,9 +60,9 @@ const startWebPackServer=(data,log)=>new Promise((resolve,reject)=>{
     devServer.startCallback(error=>{
         if(error) reject(error);
         else{
-            if(log) logger.logServerInfo({
+            if(log) Logger.logServerInfo({
                 ipaddress,env,
-                port:logger.bold(devServer.options.port),
+                port:Logger.bold(devServer.options.port),
             });
             resolve(data);
         }
@@ -79,7 +79,7 @@ const startPhonegapServer=(data,log)=>new Promise((resolve,reject)=>{
             const {devServer}=webpackConfig,{port}=devServer;
             process.cwd=()=>processDir+"/platforms/browser/";
             phonegap.serve({...phonegapOptions,port}).once("complete",()=>{
-                if(log) logger.logServerInfo({ipaddress,port,env});
+                if(log) Logger.logServerInfo({ipaddress,port,env});
                 if(devServer.open) cordova.launchBrowser({url:`http://localhost:${port}`});
             }).on("error",reject);
             process.cwd=()=>processDir;

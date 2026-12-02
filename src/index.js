@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 "use strict";
 
-const {logger}=require("./Subscripts");
+const {Logger}=require("./Subscripts");
 const cmds=["start","test","build","watch","extract"];
 
 
@@ -12,10 +12,10 @@ new Promise((resolve,reject)=>{
         const command=require("./"+cmdname+".js");
         resolve(command(args));
     } else {
-        logger.log(`Available commands: ${cmds.join(", ")}`);
+        Logger.log(`Available commands: ${cmds.join(", ")}`);
         reject({message:"No such command"});
     }
 }).catch(error=>{
-    if(error) logger.error(error.message||"unknown error");
+    if(error) Logger.error(error.message||"unknown error");
     process.exit(1);
 });

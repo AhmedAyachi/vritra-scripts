@@ -16,16 +16,16 @@ module.exports={
         console.log();
     },
     error:function(text){
-        this.log(`${this.bold(this.errorColor("Error:"))} ${text}`);
+        this.log(`${this.bold(this.koColor("Error:"))} ${text}`);
     },
     bold:(text)=>`\x1b[1m${text}\x1b[0m`,
-    mainColor:(text)=>`\x1b[91m${text}\x1b[0m`,
-    minorColor:(text)=>`\x1b[95m${text}\x1b[0m`,
-    accentColor:(text)=>`\x1b[96m${text}\x1b[0m`,
-    sucessColor:(text)=>`\x1b[32m${text}\x1b[0m`,
-    errorColor:(text)=>`\x1b[31m${text}\x1b[0m`,
+    brandColor:(text)=>`\x1b[91m${text}\x1b[0m`,
+    majorColor:(text)=>`\x1b[95m${text}\x1b[0m`,
+    minorColor:(text)=>`\x1b[96m${text}\x1b[0m`,
+    okColor:(text)=>`\x1b[32m${text}\x1b[0m`,
+    koColor:(text)=>`\x1b[31m${text}\x1b[0m`,
     logServerInfo:function({ipaddress,port,env}){
-        this.log(`You can now view your ${this.mainColor("vritra-app")} in the browser.`);
+        this.log(`You can now view your ${this.brandColor("vritra-app")} in the browser.`);
         port=this.bold(port);
         this.log([
             `${this.bold("Local:")}           http://${"localhost"}:${port}`,
@@ -36,7 +36,7 @@ module.exports={
     getBuildNotice:function(env){
         return [
             `Note that the ${env.name} build is not optimized.`,
-            `To create a production build, just use ${this.minorColor("npm run build")}.`
+            `To create a production build, just use ${this.majorColor("npm run build")}.`
         ];
     }
 }
