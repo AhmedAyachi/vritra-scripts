@@ -2,12 +2,13 @@
 "use strict";
 
 const Webpack=require("webpack");
-const prepare=require("./Subscripts/prepare");
-const logger=require("./Subscripts/logger");
+const {logger,prepare}=require("./Subscripts");
 
 
-module.exports=(args,cmdops)=>prepare([...args,"--env=prod"]).
-then(options=>new Promise((resolve,reject)=>{
+module.exports=(args,cmdops)=>prepare(args,{
+    env:"prod",
+    ...cmdops,
+}).then(options=>new Promise((resolve,reject)=>{
     const {webpackConfig,env}=options,{isProdEnv}=env;
     const {log=true}=cmdops||{};
     

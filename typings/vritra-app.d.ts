@@ -4,20 +4,30 @@
  * A webpack definition defined by vritra-scripts.
  * 
  * true in dev mode, false otherwise.
+ * @notice usable inside cypress tests.
  */
 declare const isDevEnv:boolean;
 /**
  * A webpack definition defined by vritra-scripts.
  * 
  * true in test mode, false otherwise.
+ * @notice usable inside cypress tests.
  */
 declare const isTestEnv:boolean;
 /**
  * A webpack definition defined by vritra-scripts.
  * 
  * true in prod mode, false otherwise.
+ * @notice usable inside cypress tests.
  */
 declare const isProdEnv:boolean;
+/**
+ * A webpack definition defined by vritra-scripts.
+ * 
+ * true when hosted by the dev server, false for static builds.
+ * @notice usable inside cypress tests.
+ */
+declare const isDevServer:boolean;
 
 declare module "*.avif" {
     const src:string;

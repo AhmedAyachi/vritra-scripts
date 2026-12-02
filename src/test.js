@@ -3,63 +3,66 @@
 const Path=require("path");
 const FileSystem=require("fs");
 const cypress=require("cypress");
-const prepare=require("./Subscripts/prepare");
 const start=require("./start");
-const isFreePort=require("./Subscripts/isFreePort");
-const mergeObjects=require("./Subscripts/mergeObjects");
-const logger=require("./Subscripts/logger");
+const {logger,getArgValue,mergeObjects,prepare,isFreePort}=require("./Subscripts");
 const processDir=process.cwd();
 const cypressConfigFileName="cypress.config.js";
 
 
-module.exports=async function test(args,{port=50000}={}){
+module.exports=async function test(args,cmdops){
+    const {port=50000}=cmdops||{};
     const freePort=await isFreePort(port).catch(()=>false);
-    if(freePort){
-        args.push("-t");
-        args.unshift(`--port=${port}`)// force port value
-        return prepare(args).then(options=>{
-            const config=getCypressConfig(options),{folderPath}=config;
-            if(FileSystem.existsSync(folderPath)){
-                const exists=FileSystem.existsSync(`${processDir}/${cypressConfigFileName}`);
-                if(exists){
-                    logger.log([
-                        `A ${logger.minorColor(cypressConfigFileName)} file exists.`,
-                        `Please remove it or use the ${logger.sucessColor("cypress")} property of the ${logger.accentColor("vritra.config.js")} instead.`,
-                    ]);
-                    throw null;
-                }
-                else return start(["--no-open",...args],{log:false}).then(()=>{
-                    const {cacheDirPath}=options;
-                    const cypressConfigFile=Path.resolve(cacheDirPath,cypressConfigFileName);
-                    config.e2e.supportFile=createCypressSupportFile(cacheDirPath,config);
-                    FileSystem.writeFileSync(cypressConfigFile,`module.exports=${getCypressConfigText(config)}`);
-                    
-                    const withGUI=args.some(arg=>arg==="--gui");
-                    return (()=>{
-                        const cypressOptions={
-                            headless:true,
-                            configFile:cypressConfigFile,
-                        }
-                        if(withGUI) return cypress.open(cypressOptions);
-                        else{
-                            const fileArg=args.find(arg=>arg.startsWith("--file="));
-                            if(fileArg){
-                                cypressOptions.spec=fileArg.split("=")[1];
-                            }
-                            return cypress.run(cypressOptions);
-                        }
-                    })().then(()=>{
-                        const {env}=options;
-                        logger.log(`Note: Tests ran in a ${logger.minorColor(env.name)} environment.`);
-                    }).finally(()=>{
-                        process.exit(0);
-                    });
-                });
+    if(freePort) return prepare(args,{
+        env:"test",
+        isDevServer:true,port,
+        withCypressConfig:true,
+    }).then(options=>{
+        const {env}=options;
+        const config=getCypressConfig(options),{folderPath}=config;
+        if(FileSystem.existsSync(folderPath)){
+            const cypressConfigFileExists=FileSystem.existsSync(`${processDir}/${cypressConfigFileName}`);
+            if(cypressConfigFileExists){
+                logger.log([
+                    `A ${logger.minorColor(cypressConfigFileName)} file exists.`,
+                    `Please remove it or use the ${logger.sucessColor("cypress")} property of the ${logger.accentColor("vritra.config.js")} instead.`,
+                ]);
+                throw null;
             }
-            else throw new Error("no such test folder: "+folderPath);
-        });
-    }
-    else return test(args,{port:port+1});
+            else return start(args,{
+                env:env.id,
+                log:false,
+                noOpen:true,
+                port,
+            }).then(()=>{
+                const {cacheDirPath}=options;
+                const cypressConfigFile=Path.resolve(cacheDirPath,cypressConfigFileName);
+                config.e2e.supportFile=createCypressSupportFile(cacheDirPath,config);
+                FileSystem.writeFileSync(cypressConfigFile,getCypressConfigFileContent(config));
+                const withGUI=args.some(arg=>arg==="--gui");
+                return (()=>{
+                    const cypressOptions={
+                        headless:true,
+                        configFile:cypressConfigFile,
+                    }
+                    if(withGUI) return cypress.open(cypressOptions);
+                    else {
+                        const file=getArgValue("--file",args);
+                        if(file) cypressOptions.spec=file;
+                        return cypress.run(cypressOptions);
+                    }
+                })().then(results=>{
+                    if(config.stopOnFail&&!withGUI){
+                        if(results?.totalFailed>0){
+                            logger.log(`${logger.mainColor("Failed:")} A test failed. Aborting remaining tests.`);
+                            throw null;
+                        }
+                    }
+                }).finally(()=>{
+                    logger.log(`Note: Tests ran in a ${logger.minorColor(env.name)} environment.`);
+                });
+            });
+        } else throw new Error("no such test folder: "+folderPath);
+    }); else return test(args,{...cmdops,port:port+1});
 };
 
 const createCypressSupportFile=(location,config)=>{
@@ -76,9 +79,10 @@ const createCypressSupportFile=(location,config)=>{
     else throw new Error(`No such support file: ${supportFilePath}`);
 }
 
-const getCypressConfigText=(config)=>{
+const getCypressConfigFileContent=(config)=>{
     const {e2e}=config;
-    return `{
+    return `
+    module.exports={
         ...(${JSON.stringify({...config,e2e:undefined})}),
         e2e:{
             ...(${JSON.stringify(e2e)}),
@@ -89,9 +93,13 @@ const getCypressConfigText=(config)=>{
                         if(typeof(param)==="string") return cache[param]||null;
                         else if(Array.isArray(param)){
                             const [key,value]=param;
-                            cache[key]=value;
-                            return value;
+                            if(typeof(key)==="string"){
+                                cache[key]=value;
+                                return value;
+                            }
+                            else throw new Error("cach task: a setter key must be a string");
                         }
+                        else throw new Error("the cache task supports either a string or an array as param");
                     },
                 });
                 return config;
@@ -102,8 +110,7 @@ const getCypressConfigText=(config)=>{
 
 const getCypressConfig=({webpackConfig,cypressConfig})=>{
     const port=webpackConfig.devServer.port;
-    const config=cypress.defineConfig(mergeObjects({
-        env:cypressConfig.env,
+    const config=cypress.defineConfig(mergeObjects({        
         e2e:{
             baseUrl:`http://localhost:${port}/`,
             specPattern:`${processDir}/tst/**/*.test.js`,

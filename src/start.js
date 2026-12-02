@@ -5,29 +5,28 @@ const FileSystem=require("fs");
 const Webpack=require("webpack");
 const WebpackDevServer=require("webpack-dev-server");
 const build=require("./build");
-const isFreePort=require("./Subscripts/isFreePort");
+const {getArgValue,isFreePort,logger}=require("./Subscripts");
 const phonegap=require("connect-phonegap");
 const cordova=require("cordova-serve")();
-const logger=require("./Subscripts/logger");
 const processDir=process.cwd();
 const browserPlatformEntry=`${processDir}/platforms/browser/www`;
 
 
-module.exports=(args,{log=true}={})=>build([...args,"--env=dev"],{
+module.exports=(args,cmdops={})=>build(args,{
+    env:"dev",
+    ...cmdops,
     log:false,
+    isDevServer:true,
 }).then(data=>{
-    const {env}=data;
-    if(env.isProdEnv){
-        return Promise.reject(new Error("Can not execute the start command in production mode"));
-    }
-    else if(FileSystem.existsSync(browserPlatformEntry)){
+    const {env}=data,{log=true}=cmdops;
+    if(FileSystem.existsSync(browserPlatformEntry)){
         const {webpackConfig}=data;
         Object.assign(webpackConfig.output,{
             clean:false,
             filename:"[name].js",
         });
         const {port}=webpackConfig.devServer;
-        const noOpen=args.some(arg=>arg==="--no-open");
+        const noOpen=Boolean("noOpen" in cmdops?cmdops.noOpen:getArgValue("--no-open",args));
         if(noOpen) webpackConfig.devServer.open=false;
         return isFreePort(port).then(()=>{
             const {isDevEnv}=env;
@@ -46,8 +45,7 @@ module.exports=(args,{log=true}={})=>build([...args,"--env=dev"],{
                 }
             }
         });
-    }
-    else{
+    } else {
         logger.log([
             `Browser platform is required to run a ${env.name} server.`,
             `Try running: ${logger.minorColor("cordova platform add browser")}`,

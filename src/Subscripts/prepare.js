@@ -7,23 +7,24 @@ const webpack=require("webpack");
 const CopyPlugin=require("copy-webpack-plugin");
 const processDir=process.cwd();
 const envIds=["dev","test","prod"];
-const mergeObjects=require("./mergeObjects");
+const {getArgValue,mergeObjects}=require("./Utils.js");
 const cacheDirPath=`${processDir}/node_modules/.cache/vritra-scripts/`;
 
-module.exports=(args)=>new Promise((resolve,reject)=>{
-    const env=getEnv(args),isProdEnv=(env.id==="prod");
-    const vritraConfig=getVritraConfig(env,args);
+module.exports=(args,options={})=>new Promise((resolve,reject)=>{
+    const {withCypressConfig}=options;
+    const env=getEnvObject(args,options),isProdEnv=(env.id==="prod");
+    const vritraConfig=getVritraConfig(env,args,options);
     const defaultConfig=require("../Config/webpack.config.js")({env,config:vritraConfig});
-    const cypressConfig=getCypressConfig(env,vritraConfig);
+    const cypressConfig=withCypressConfig&&getCypressConfig(env,vritraConfig,args);
     if(!FileSystem.existsSync(cacheDirPath)) FileSystem.mkdirSync(cacheDirPath,{recursive:true});
     resolve({
-        webpackConfig:getWebPackConfig(defaultConfig,vritraConfig),
         ipaddress:(!isProdEnv)&&getLocalIpAddress(),
+        webpackConfig:getWebPackConfig(defaultConfig,vritraConfig),
         cacheDirPath,env,cypressConfig,
     });
 });
 
-const getCypressConfig=(env,vritraConfig)=>{
+const getCypressConfig=(env,vritraConfig,args)=>{
     const {definitions}=vritraConfig,cypressEnv={...env};
     for(const key in definitions){
         const value=definitions[key];
@@ -32,6 +33,9 @@ const getCypressConfig=(env,vritraConfig)=>{
     return {
         ...vritraConfig.cypress,
         env:cypressEnv,
+        e2e:mergeObjects(vritraConfig.cypress?.e2e,{
+            defaultBrowser:getArgValue("--browser",args),
+        }),
     };
 };
 
@@ -68,7 +72,7 @@ const getWebPackConfig=(defaultConfig,customConfig)=>{
     return config;
 }
 
-const getVritraConfig=(env,args)=>{
+const getVritraConfig=(env,args,options)=>{
     let customConfig;
     const configPath=`${processDir}/vritra.config.js`;
     const exists=FileSystem.existsSync(configPath);
@@ -77,34 +81,41 @@ const getVritraConfig=(env,args)=>{
         customConfig=typeof(customConfigExport)==="function"?customConfigExport({env,webpack,args}):customConfigExport;
     }
     if(!customConfig) customConfig={};
-    const customPort=args.find(arg=>arg.startsWith("--port="));
+
+    const customPort=getCustomPort(args,options);
     if(customPort){
-        const value=parseInt(customPort.split("=").pop());
-        if(value){
-            let {devServer}=customConfig;
-            if(!devServer) devServer=customConfig.devServer={};
-            devServer.port=value;
-        }
+        let {devServer}=customConfig;
+        if(!devServer) devServer=customConfig.devServer={};
+        devServer.port=customPort;
     }
+
     return customConfig;
 }
 
-const getEnv=(args)=>{
+const getCustomPort=(args,options)=>{
+    let customPort;
+    const customPortArg=args.find(arg=>arg.startsWith("--port="));
+    if(customPortArg){
+        customPort=parseInt(customPortArg.split("=").pop());
+    }
+    if(!customPort) customPort=options?.port;
+    return customPort;
+}
+
+const getEnvObject=(args,options={})=>{
     let envId;
-    const envoption=args.find(arg=>arg.startsWith("--env=")||arg.match(/^-(d|t|p)$/g));    
-    if(envoption){
-        if(envoption.length===2){
-            const char=envoption[1];
+    const envarg=args.find(arg=>arg.startsWith("--env=")||arg.match(/^-(d|t|p)$/g));    
+    if(envarg){
+        if(envarg.length===2){
+            const char=envarg[1];
             envId=envIds.find(id=>id.startsWith(char));
-        }
-        else{
-            const value=envoption.substring(envoption.indexOf("=")+1);
-            envId=envIds.includes(value)?value:"dev";
+        } else {
+            const value=envarg.substring(envarg.indexOf("=")+1);
+            if(envIds.includes(value)) envId=value;
         }
     }
-    else{
-        envId="dev";
-    };
+    if(!envId) envId=options.env||"dev";
+
     const isDevEnv=envId.startsWith("dev");
     const isTestEnv=envId.startsWith("test");
     const isProdEnv=envId.startsWith("prod");
@@ -116,6 +127,7 @@ const getEnv=(args)=>{
             else return "production";
         })(),
         isDevEnv,isTestEnv,isProdEnv,
+        isDevServer:Boolean(options?.isDevServer),
     }
 }
 
@@ -168,3 +180,4 @@ const injectValues=(str,valueMap)=>{
     }
     return str;
 }
+ 

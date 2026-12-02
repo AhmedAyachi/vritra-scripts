@@ -1,4 +1,50 @@
 
+
+/* const envData=Cypress.env();
+for(const key in envData){
+    globalThis[key]=envData[key];
+}
+["id","name"].forEach(key=>{ delete globalThis[key] }); */
+const stopOnFail=Cypress.config("stopOnFail");
+if(stopOnFail){
+    let isStopping=false;
+    beforeEach(function(){
+        if(isStopping) this.skip();
+    });
+    afterEach(function onTestFail(){
+        if(!Cypress.config("isInteractive")){
+            const {currentTest}=this;
+            if(currentTest&&currentTest.isFailed()){
+                const maxRetryCount=currentTest._retries||0;
+                const currentRetryCount=currentTest._currentRetry||0;
+                if(currentRetryCount>=maxRetryCount){
+                    isStopping=true;
+                    Cypress.stop();
+                }
+            }
+        }
+    });
+}
+
+Cypress.Commands.add("grab",{prevSubject:"optional"},(subject,selector,options)=>{
+    if(selector.includes(".")) selector=selector.split(" ").map(token=>{
+        if(token.includes(".")){
+            const parts=token.split(".").filter(Boolean);
+            const prefix=token.startsWith(".")?"":(parts.splice(0,1)[0]||"");
+            return prefix+parts.map(it=>{
+                const seperator=it.match(/\[|>|#|:|~|\+/)?.index??-1;
+                const exists=(seperator>=0);
+                const className=exists?it.substring(0,seperator):it;
+                return `[class*=${className}]`+(exists?it.substring(seperator):"");
+            }).join("");
+        } 
+        else return token;
+    }).join(" ");
+    if(options&&("withinSubject" in options)) subject=options.withinSubject;    
+    if(subject) return cy.wrap(subject).find(selector,options);
+    else return cy.get(selector,options);
+});
+
 Cypress.Commands.add("longPress",{prevSubject:"optional"},(subject,selector,options)=>{
     const {duration=550,force=true}=options||{};
     (()=>{

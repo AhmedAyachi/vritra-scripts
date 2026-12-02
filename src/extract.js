@@ -1,7 +1,7 @@
 
 
 const FileSystem=require("fs");
-const logger=require("./Subscripts/logger");
+const {logger}=require("./Subscripts");
 const processDir=process.cwd();
 const filenames=["webpack.config.js","CypressSupportFile.js"];
 

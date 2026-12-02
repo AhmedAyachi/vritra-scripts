@@ -2,8 +2,7 @@
 "use strict";
 
 const Webpack=require("webpack");
-const prepare=require("./Subscripts/prepare");
-const logger=require("./Subscripts/logger");
+const {logger,prepare}=require("./Subscripts");
 
 module.exports=(args)=>prepare([...args,"--env=dev"]).
 then(options=>new Promise((resolve,reject)=>{

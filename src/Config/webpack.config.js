@@ -14,10 +14,11 @@ const webviews=[
 
 module.exports=(options)=>{
     const {env,config}=options;
-    const {isDevEnv,isTestEnv,isProdEnv}=env;
+    const {isDevEnv,isTestEnv,isProdEnv,isDevServer}=env;
     const appName=getAppName();
     return {
         mode:isProdEnv?"production":"development",
+        target:["web","es2017"],
         entry:Object.fromEntries(webviews.map(webview=>[
             webview.name,
             path.resolve("./src/WebViews/",webview.name,"index.js"),
@@ -49,7 +50,10 @@ module.exports=(options)=>{
             },
         },
         plugins:[
-            new webpack.DefinePlugin({isDevEnv,isTestEnv,isProdEnv}),
+            new webpack.DefinePlugin({
+                isDevEnv,isTestEnv,isProdEnv,
+                isDevServer,
+            }),
             ...webviews.map(webview=>new HTMLPlugin({
                 inject:"body",
                 minify:isProdEnv,
@@ -72,7 +76,7 @@ module.exports=(options)=>{
         module:{
             rules:[
                 {
-                    test: /\.css$/,
+                    test: /\.css$/i,
                     use:[
                         require.resolve("style-loader"),
                         {
@@ -85,10 +89,19 @@ module.exports=(options)=>{
                                 },
                             },
                         },
+                        //Transforms nested CSS to flat CSS
+                        {
+                            loader:require.resolve("postcss-loader"),
+                            options:{
+                                postcssOptions:{
+                                    plugins:["postcss-nesting"],
+                                },
+                            },
+                        },
                     ],
                 },
                 {
-                    test:/\.(jpe?g|png|gif|svg|mp4|webm|mp3|wav|ogg|avi|mov|flv|mkv|pdf|txt)$/i,
+                    test:/\.(jpe?g|png|gif|svg|mp4|webm|mp3|wav|ogg|avi|mov|flv|mkv|pdf|txt|html)$/i,
                     loader:require.resolve("file-loader"),
                     options:{
                         name:"Assets/[name]_[hash].[ext]",
@@ -97,7 +110,7 @@ module.exports=(options)=>{
             ]
         },
         optimization:{
-            minimize:true,
+            minimize:isProdEnv,
             minimizer:[
                 new TerserPlugin({
                     parallel:true,
@@ -109,17 +122,17 @@ module.exports=(options)=>{
                             drop_debugger:isProdEnv,
                         },
                         format:{
-                            comments:!isProdEnv,
+                            comments:"some",
                         },
                     },
                 }),
-                isProdEnv&&new CssMinimizerPlugin(),
-                isProdEnv&&new JsonMinimizerPlugin(),
-            ].filter(Boolean),
+                new CssMinimizerPlugin(),
+                new JsonMinimizerPlugin(),
+            ],
         },
         watchOptions:{
+            poll:false,
             aggregateTimeout:200,
-            poll:true,
             ignored:["node_modules/**"],
         },
         resolve:{
