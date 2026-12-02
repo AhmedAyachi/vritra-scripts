@@ -15,8 +15,6 @@ new Promise((resolve,reject)=>{
         logger.log(`Available commands: ${cmds.join(", ")}`);
         reject({message:"No such command"});
     }
-}).then(()=>{
-    process.exit(0);
 }).catch(error=>{
     if(error) logger.error(error.message||"unknown error");
     process.exit(1);

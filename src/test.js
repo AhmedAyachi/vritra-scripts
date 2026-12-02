@@ -56,6 +56,7 @@ module.exports=async function test(args,cmdops){
                             logger.log(`${logger.mainColor("Failed:")} A test failed. Aborting remaining tests.`);
                             throw null;
                         }
+                        else process.exit(0);
                     }
                 }).finally(()=>{
                     logger.log(`Note: Tests ran in a ${logger.minorColor(env.name)} environment.`);
