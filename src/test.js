@@ -113,10 +113,10 @@ const getCypressConfig=({webpackConfig,cypressConfig})=>{
     const port=webpackConfig.devServer.port;
     const config=cypress.defineConfig(mergeObjects({        
         e2e:{
+            video:false,
             baseUrl:`http://localhost:${port}/`,
             specPattern:`${processDir}/tst/**/*.test.js`,
-            screenshotOnRunFailure:true,
-            video:false,
+            screenshotOnRunFailure:true,  
         },
     },cypressConfig));
     const {e2e}=config;

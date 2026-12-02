@@ -4,7 +4,6 @@
 const Path=require("path");
 const FileSystem=require("fs");
 const webpack=require("webpack");
-const CopyPlugin=require("copy-webpack-plugin");
 const processDir=process.cwd();
 const envIds=["dev","test","prod"];
 const {getArgValue,mergeObjects}=require("./Utils.js");
@@ -52,15 +51,14 @@ const getWebPackConfig=(defaultConfig,customConfig)=>{
                 let options;
                 if(typeof(value)==="string"){
                     options={resourceRegExp:new RegExp(`^${value}$`)};
-                }
-                else{
+                } else {
                     options=value instanceof RegExp?{resourceRegExp:value}:value;
                 }
                 if(options) ignores.push(new webpack.IgnorePlugin(options));
             }
             plugins.unshift(...ignores);
         }
-        if(copy?.patterns) handleCopy(copy,config);
+        handleOutputCopy(copy,config);
         [
             "cypress","html","copy",
             "definitions","provide","ignore",
@@ -78,7 +76,10 @@ const getVritraConfig=(env,args,options)=>{
     const exists=FileSystem.existsSync(configPath);
     if(exists){
         const customConfigExport=require(configPath);
-        customConfig=typeof(customConfigExport)==="function"?customConfigExport({env,webpack,args}):customConfigExport;
+        customConfig=typeof(customConfigExport)==="function"?
+            customConfigExport({env,webpack,args}):
+            customConfigExport
+        ;
     }
     if(!customConfig) customConfig={};
 
@@ -93,11 +94,7 @@ const getVritraConfig=(env,args,options)=>{
 }
 
 const getCustomPort=(args,options)=>{
-    let customPort;
-    const customPortArg=args.find(arg=>arg.startsWith("--port="));
-    if(customPortArg){
-        customPort=parseInt(customPortArg.split("=").pop());
-    }
+    let customPort=getArgValue("--port",args);
     if(!customPort) customPort=options?.port;
     return customPort;
 }
@@ -139,35 +136,46 @@ const getLocalIpAddress=()=>{
     return localIP;
 }
 
-const handleCopy=(copy,config)=>{
+const handleOutputCopy=(copy,config)=>{
     const {plugins}=config;
-    copy.patterns.forEach(pattern=>{
-        const {to}=pattern;
-        if(Path.extname(to).match(/^(\.(js|cjs|mjs|ts|cts|mts))$/i)){
-            const {transform}=pattern;
-            if(typeof(transform)==="function"){
-                pattern.transform=async (content,path)=>{
-                    let result=transform(content,path);
-                    if(result instanceof Promise) result=await result;
-                    if(typeof(result)==="string") return injectValues(result,getDefinitions());
-                    else if(typeof(result?.toString)==="function"){
-                        return injectValues(result.toString(),getDefinitions());
-                    }
-                    else return result;
-                };
+    const patterns=(it=>Array.isArray(it)?it:null)(copy?.patterns||copy);
+    if(patterns){
+        const copyConfig=config.output.copy;
+        patterns.forEach(pattern=>{
+            const {to}=pattern;
+            if((typeof(to)==="string")&&!to.match(/(\/|\\)$/)){
+                delete pattern.to;
+                pattern.filename=to;
             }
-            else pattern.transform=(content)=>injectValues(content.toString(),getDefinitions());
-        };
-    });
-    let allDefinitions;
-    const getDefinitions=()=>{
-        if(!allDefinitions){
-            const definePlugins=plugins.filter(it=>it instanceof webpack.DefinePlugin);
-            allDefinitions=Object.assign({},...definePlugins.map(it=>it.definitions));
+            if(Path.extname(to).match(/^(\.(js|cjs|mjs|ts|cts|mts))$/i)){
+                //Enables definitions usage inside copied js/ts files
+                const {transform}=pattern;
+                if(typeof(transform)==="function"){
+                    pattern.transform=async (content,path)=>{
+                        let result=transform(content,path);
+                        if(result instanceof Promise) result=await result;
+                        if(typeof(result)==="string") return injectValues(result,getDefinitions());
+                        else if(typeof(result?.toString)==="function"){
+                            return injectValues(result.toString(),getDefinitions());
+                        }
+                        else return result;
+                    };
+                }
+                else pattern.transform=(content)=>{
+                    return injectValues(content.toString(),getDefinitions());
+                }
+            };
+            copyConfig.push(pattern);
+        });
+        let allDefinitions;
+        const getDefinitions=()=>{
+            if(!allDefinitions){
+                const definePlugins=plugins.filter(it=>it instanceof webpack.DefinePlugin);
+                allDefinitions=Object.assign({},...definePlugins.map(it=>it.definitions));
+            }
+            return allDefinitions;
         }
-        return allDefinitions;
     }
-    plugins.push(new CopyPlugin(copy));
 }
 
 const injectValues=(str,valueMap)=>{

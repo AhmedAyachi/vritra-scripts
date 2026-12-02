@@ -16,8 +16,7 @@ module.exports=(args,cmdops)=>prepare(args,{
     compiler.run((error)=>{
         if(error) reject(error);
         else compiler.close(error=>{
-            if(error) reject(error);
-            else{
+            if(error) reject(error); else {
                 if(log){
                     Logger.log([
                         `A${isProdEnv?"n optimized":""} ${env.name} build was created.`,

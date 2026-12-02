@@ -9,7 +9,6 @@
   "types": "./typings/index.d.ts",
   "dependencies": {
     "connect-phonegap": "^0.25.0",
-    "copy-webpack-plugin": "^11.0.0",
     "cordova-serve": "^4.0.1",
     "css-loader": "^6.7.1",
     "css-minimizer-webpack-plugin": "^7.0.2",
@@ -21,7 +20,7 @@
     "postcss-nesting": "^14.0.1",
     "style-loader": "^3.3.4",
     "terser-webpack-plugin": "^5.3.5",
-    "webpack": "^5.104.0",
+    "webpack": "^5.113.0",
     "webpack-dev-server": "^4.15.2"
   },
   "keywords": [

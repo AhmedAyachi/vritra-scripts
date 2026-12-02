@@ -2,7 +2,6 @@
 const path=require("path");
 const webpack=require("webpack");
 const HTMLPlugin=require("html-webpack-plugin");
-const CopyPlugin=require("copy-webpack-plugin");
 const TerserPlugin=require("terser-webpack-plugin");
 const CssMinimizerPlugin=require("css-minimizer-webpack-plugin");
 const JsonMinimizerPlugin=require("json-minimizer-webpack-plugin");
@@ -27,6 +26,9 @@ module.exports=(options)=>{
             filename:"[name].js",
             path:path.resolve(processDir,"www"),
             clean:!isDevEnv,
+            copy:[
+                {from:"src/Assets/Fonts/*",to:"Fonts"},
+            ],
         },
         cache:false,
         devServer:{
@@ -67,11 +69,6 @@ module.exports=(options)=>{
                     ...config.html,
                 }),
             })),
-            new CopyPlugin({
-                patterns:[
-                    {from:"src/Assets/Fonts",to:"Fonts"},
-                ],
-            }),
         ],
         module:{
             rules:[
